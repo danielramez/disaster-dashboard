@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disaster Emergency Management Dashboard</title>
+<meta name="description" content="One map for active disasters, hospitals, shelters, rescue teams and allowed or blocked routes.">
+<style>
+:root{--navy:#0F1B2D;--bg:#F1F4F8;--card:#fff;--ink:#0F1B2D;--muted:#55637A;--line:#DDE3EC;--orange:#F26B21;--blue:#3B6EA8;--amber:#F2B134;--teal:#1FA89A;--red:#D64045;--green:#2E9E5B;--r:10px;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-y:scroll} /* always reserve scrollbar space: same layout width on Windows and Mac */
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Calibri,Arial,sans-serif}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{background:var(--navy);color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;flex-wrap:wrap}
+.top h1{font-size:19px;line-height:1.2}.top p{font-size:12.5px;color:#C5CFDD}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--amber);color:var(--navy)}
+.pill.live{background:#CFE8FF}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:38px}
+.btn:hover{background:#EEF2F7}.btn.primary{background:#B9480A;border-color:#B9480A;color:#fff}
+.btn.sm{padding:4px 10px;min-height:32px;font-size:14px}.btn.dark{background:transparent;border-color:#5B6C86;color:#fff}
+.btn.danger{background:#B3262C;border-color:#B3262C;color:#fff;font-weight:700}
+.banner{background:#FFF1D6;color:#6B4200;border-bottom:1px solid #F0D49A;padding:9px 20px;font-size:14px}
+.banner.err{background:#FBE3E4;color:#7A1419;border-color:#F0B5B8}
+.banner[hidden],.mapnote[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:16px 20px 4px}
+.kpi{background:var(--card);border-radius:var(--r);padding:12px 14px;box-shadow:0 1px 2px rgba(15,27,45,.08)}
+.kpi-l{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi-v{font-size:30px;font-weight:700;line-height:1.15}.kpi-v small{font-size:15px;color:var(--muted)}
+.kpi-s{font-size:13px;color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:#E3E8EF;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}.bar.warn i{background:var(--orange)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:16px;padding:12px 20px 16px;align-items:start}
+.mapwrap,.panel{background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(15,27,45,.08);min-width:0}
+.mapwrap{overflow:hidden}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 8px;cursor:pointer;font-size:13.5px}
+.chip .sw{width:12px;height:12px;border-radius:50%}
+.spacer{flex:1}
+#map{height:640px;min-height:320px;width:100%;background:#E8EDF3}
+.mapnote{padding:8px 12px;font-size:13px;background:#FFF1D6;color:#6B4200;border-top:1px solid var(--line)}
+.mk{position:relative;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);display:grid;place-items:center;font-weight:800;font-size:14px}
+.mk-d{border-radius:8px;transform:rotate(45deg)}.mk-d b{transform:rotate(-45deg)}.mk.unv{border-style:dashed;border-color:var(--navy)}
+.legend{background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:12.5px;line-height:1.6}
+.pp strong{display:block;font-size:15px}.pp div{font-size:13.5px}
+.panel{display:flex;flex-direction:column;max-height:730px}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{border:0;background:none;padding:12px 8px;cursor:pointer;white-space:nowrap;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;font-size:13px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--orange)}
+.tab .n{background:#E9EDF3;border-radius:999px;padding:0 6px;font-size:11.5px;margin-left:3px;color:var(--ink)}
+.filters{padding:8px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+#list{overflow:auto;padding:10px 12px 12px;flex:1}
+.item{border:1px solid var(--line);border-radius:9px;margin-bottom:8px}.item.sel{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}
+.item-h{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:10px 12px;cursor:pointer;border-radius:9px}
+.ic{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:var(--c)}.ic.sq{border-radius:6px}
+.item-n{font-weight:700;display:block}.item-m{font-size:13px;color:var(--muted);display:block}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.badge{padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#E9EDF3;color:#3D4A60}
+.badge.ok{background:#E3F4EA;color:#1D6B3B}.badge.warn{background:#FFF1D6;color:#6B4200}.badge.bad{background:#FBE3E4;color:#9B1C22}
+.item-b{padding:2px 12px 12px 48px;font-size:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0}.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.edit{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:grid;gap:8px}
+.edit label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600;font-size:13.5px}
+.edit select,.edit input[type=text]{border:1px solid #B9C3D2;border-radius:6px;padding:5px 8px;min-height:34px;background:#fff}
+.edit input[type=text]{width:100%}
+.hint{font-size:13px;color:var(--muted)}
+.recs{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.recs li{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#F1F4F8;border-radius:8px;padding:6px 8px;font-size:13.5px}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+footer{padding:4px 20px 24px;font-size:13px;color:var(--muted);max-width:1100px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9999;max-width:92vw}#toast.show{opacity:1}
+dialog{border:0;border-radius:12px;padding:20px;max-width:400px;width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.35)}dialog::backdrop{background:rgba(15,27,45,.55)}
+dialog label{display:block;margin:12px 0 4px;font-weight:600}dialog input{width:100%;border:1px solid #B9C3D2;border-radius:6px;padding:8px;font-size:16px}
+dialog .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px}
+a.num{display:inline-block;background:#B3262C;color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:6px 14px;border-radius:8px;margin:4px 6px 4px 0}
+#debug{margin:0 20px 12px;padding:10px;background:#0F1B2D;color:#BFE6C8;font:12px/1.5 Consolas,monospace;border-radius:8px;white-space:pre-wrap}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.main{grid-template-columns:1fr}.panel{max-height:none}}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,1fr);padding-left:16px;padding-right:16px}.main{padding-left:16px;padding-right:16px}#map{height:440px}.item-b{padding-left:12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Disaster Emergency Management Dashboard</h1><p>Capstone project · IVY STEM International School</p></div>
+  <div class="row">
+    <span class="pill" id="dataPill">LOADING…</span>
+    <button class="btn danger" id="numBtn" type="button">Emergency numbers</button>
+    <span id="who" class="hint" style="color:#C5CFDD"></span>
+    <button class="btn dark" id="authBtn" type="button">Sign in</button>
+  </div>
+</header>
+<div class="banner" id="banner" hidden role="status"></div>
+<section class="kpis" id="kpis" aria-label="Summary"></section>
+<main class="main">
+  <section class="mapwrap" aria-label="Map">
+    <div class="toolbar"><b class="hint">Layers</b><span id="chips" style="display:contents"></span><span class="spacer"></span><button class="btn sm" id="resetView" type="button">Reset view</button></div>
+    <div id="map" role="region" aria-label="Interactive emergency map"><p class="empty">Loading map…</p></div>
+    <p class="mapnote" id="mapNote" hidden></p>
+  </section>
+  <aside class="panel" aria-label="Details">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="filters"><label><input type="checkbox" id="onlyAttn"> Only records that need attention</label></div>
+    <div id="list" tabindex="0"><p class="empty">Loading data…</p></div>
+  </aside>
+</main>
+<pre id="debug" hidden></pre>
+<footer><p><strong>Notice:</strong> records marked “simulated” are demonstration data, not real incidents. A route is only safe if the relevant authority has confirmed it; “Unverified” means nobody has confirmed it. Distances are straight-line. Map data © OpenStreetMap contributors. <span class="hint">Version 2026-12-16a</span></p></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="numDlg"><h2>Emergency numbers (Egypt)</h2>
+  <p class="hint">On a phone, tap to call. Many desktop computers cannot place calls: use your phone. Confirm numbers with official sources before relying on them.</p>
+  <p style="margin-top:10px"><a class="num" href="tel:123">123 Ambulance</a><a class="num" href="tel:122">122 Police</a><a class="num" href="tel:180">180 Fire</a><a class="num" href="tel:112">112 Unified</a></p>
+  <div class="acts"><button class="btn primary" id="numClose" type="button">Close</button></div></dialog>
+
+<dialog id="authDlg"><h2>Account</h2>
+  <p class="hint">Create a public account or sign in. Hospital, shelter, authority and admin roles are assigned by an administrator.</p>
+  <label for="em">Email</label><input id="em" type="email" autocomplete="email">
+  <label for="pw">Password (8+ characters)</label><input id="pw" type="password" autocomplete="current-password">
+  <label for="fn">Full name (for new accounts)</label><input id="fn" type="text" autocomplete="name">
+  <p class="hint" id="authMsg" role="status" style="margin-top:8px"></p>
+  <div class="acts"><button class="btn" id="authCancel" type="button">Close</button><button class="btn" id="signUp" type="button">Create account</button><button class="btn primary" id="signIn" type="button">Sign in</button></div></dialog>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG=Object.assign({SUPABASE_URL:'https://dkqcwdjsasrzggsnfdnu.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_f8m1WwaWZCyJ2VigTiG6pw_WXu0JJ4o'},window.APP_CONFIG||{}); // public values only
+const STALE=60, SEV=['Low','Moderate','High','Critical'], SEVC=['#F2B134','#F26B21','#D64045','#8E1B2A'];
+const TEAM_ST=['Available','En route','On mission','Offline'], D_ST=['Active','Contained','Resolved'], R_ST={allowed:'Allowed',blocked:'Blocked',unverified:'Unverified'};
+const LAYERS=[['disasters','Disasters','#F26B21'],['hospitals','Hospitals','#3B6EA8'],['shelters','Shelters','#F2B134'],['teams','Rescue teams','#1FA89A'],['routes','Routes','#2E9E5B']];
+const TABS=[['disasters','Disasters'],['hospitals','Hospitals'],['shelters','Shelters'],['teams','Teams'],['routes','Routes']];
+let S={disasters:[],hospitals:[],shelters:[],teams:[],routes:[]}, me={user:null,role:'viewer',name:''};
+let tab='disasters', sel=null, onlyAttn=false, status='loading', errMsg='', map=null, layers={}, fitted=false;
+const dbg={tilesOk:0,tilesErr:0,css:null,leaflet:null};
+
+/* ---------- helpers ---------- */
+const stale=x=>(Date.now()-new Date(x.updated_at))/6e4>STALE;
+const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-new Date(ts))/6e4));return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago';};
+const needs=(t,x)=>!x.verified||stale(x)||(t==='disasters'&&x.severity===3&&x.status==='Active');
+const isStaff=()=>me.role==='admin'||me.role==='authority';
+const canEdit=t=>isStaff()||(me.role==='hospital'&&t==='hospitals')||(me.role==='shelter'&&t==='shelters')||(me.role==='team'&&t==='teams');
+const find=(t,id)=>S[t].find(x=>x.id===id);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3200);}
+function dist(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+function nearest(list,from,ok){let best=null,bd=1e9;list.forEach(x=>{if(!ok(x))return;const k=dist(from,x);if(k<bd){bd=k;best=x;}});return best&&{item:best,km:bd};}
+const hSt=h=>!h.er_open?['bad','ER closed']:h.available_beds===0?['bad','Full']:(h.total_beds&&h.available_beds/h.total_beds<.15)?['warn','Limited']:['ok','Available'];
+const sSt=s=>s.occupancy>=s.capacity?['bad','Full']:(s.capacity&&s.occupancy/s.capacity>.85)?['warn','Almost full']:['ok','Space available'];
+const rCol=r=>r.status==='allowed'&&r.verified?'#2E9E5B':r.status==='blocked'?'#D64045':'#C98A00';
+const fresh=x=>(!x.verified?'<span class="badge warn">Unverified</span>':stale(x)?'<span class="badge warn">Stale</span>':'<span class="badge ok">Verified</span>')+(x.is_simulated?' <span class="badge">Simulated</span>':'');
+
+/* ---------- loading libraries with fallbacks ---------- */
+function loadTag(kind,urls){return new Promise(res=>{let i=0;(function next(){if(i>=urls.length)return res(false);const u=urls[i++],el=document.createElement(kind==='js'?'script':'link');
+  if(kind==='js')el.src=u;else{el.rel='stylesheet';el.href=u;}el.onload=()=>res(u);el.onerror=()=>{el.remove();next();};document.head.appendChild(el);})();});}
+
+/* ---------- map ---------- */
+function mapNote(msg){const n=$('#mapNote');if(msg){n.textContent=msg;n.hidden=false;}else n.hidden=true;}
+function initMap(){
+  const el=$('#map');
+  if(!window.L){el.innerHTML='<p class="empty"><strong>The map library could not load.</strong><br>Check your internet connection or network filters, then reload. Lists and updates still work.</p>';return;}
+  el.innerHTML='';
+  try{ map=L.map(el,{zoomControl:true}).setView([30.045,31.24],11); }catch(e){ el.innerHTML='<p class="empty">Map failed to start: '+esc(e.message)+'</p>'; map=null; return; }
+  // the real cause of a "hidden" map is often missing Leaflet CSS: verify it was applied
+  dbg.css=getComputedStyle(el).position==='relative';
+  if(!dbg.css) mapNote('The map stylesheet did not load, so the map may look broken. Check your network or reload.');
+  if(location.protocol==='file:') mapNote('This page is opened from a local file. Some map tiles may be blocked: open it from the hosted web address instead.');
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  tiles.on('tileload',()=>{dbg.tilesOk++;});
+  tiles.on('tileerror',()=>{dbg.tilesErr++;if(!dbg.tilesOk&&dbg.tilesErr>=3)mapNote('Map tiles could not load (offline, blocked network, or local file). Markers and routes are still shown.');});
+  LAYERS.forEach(([k])=>{layers[k]=L.layerGroup().addTo(map);});
+  const lg=L.control({position:'bottomleft'});
+  lg.onAdd=()=>{const d=L.DomUtil.create('details','legend');d.open=window.innerWidth>640;
+    d.innerHTML='<summary style="cursor:pointer;font-weight:700">Legend</summary><div>◆ Disaster (colour = severity)</div><div style="color:#3B6EA8">● Hospital</div><div style="color:#B07A00">● Shelter</div><div style="color:#1FA89A">● Rescue team</div><div><span style="color:#2E9E5B">━</span> verified allowed · <span style="color:#D64045">┅</span> blocked · <span style="color:#C98A00">┈</span> unverified</div><div>Dashed outline = unverified or stale</div>';return d;};
+  lg.addTo(map);
+  // keep Leaflet's cached size correct whenever the container really changes (scrollbars, fonts, layout shifts)
+  if('ResizeObserver' in window) new ResizeObserver(()=>map.invalidateSize()).observe(el);
+  window.addEventListener('resize',()=>map.invalidateSize());
+  window.addEventListener('load',()=>map.invalidateSize());
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>map.invalidateSize());
+  setTimeout(()=>map.invalidateSize(),400);
+}
+function icon(kind,letter,color,dot,unv){return L.divIcon({className:'',html:'<div class="mk mk-'+kind+(unv?' unv':'')+'" style="--c:'+color+'"><b>'+letter+'</b>'+(dot?'<i style="position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:'+dot+'"></i>':'')+'</div>',iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-18]});}
+function popup(t,x){let b='';
+  if(t==='disasters')b=esc(x.type)+' · '+SEV[x.severity]+' · '+esc(x.status)+'<br>About '+Number(x.affected_people).toLocaleString()+' people affected';
+  if(t==='hospitals')b=hSt(x)[1]+' · '+x.available_beds+' of '+x.total_beds+' beds free<br>'+esc((x.services||[]).join(', '));
+  if(t==='shelters')b=sSt(x)[1]+' · '+x.occupancy+' of '+x.capacity+' occupied';
+  if(t==='teams')b=esc(x.kind)+' · '+x.members+' members<br>Status: '+esc(x.status);
+  if(t==='routes')b=R_ST[x.status]+(x.status==='allowed'&&!x.verified?' (NOT verified)':'')+': '+esc(x.reason||'');
+  return '<div class="pp"><strong>'+esc(x.name)+'</strong><div>'+b+'</div><div style="margin-top:4px">'+fresh(x)+' <span class="hint">updated '+ago(x.updated_at)+'</span></div></div>';}
+function syncMap(){
+  if(!map)return;
+  Object.values(layers).forEach(g=>g.clearLayers());
+  const pts=[];
+  const add=(t,x,m)=>{m.bindPopup(popup(t,x));m.on('click',()=>select(t,x.id,false));m.addTo(layers[t]);if(sel&&sel.t===t&&sel.id===x.id)setTimeout(()=>m.openPopup&&m.openPopup(),0);pts.push([x.lat,x.lng]);};
+  S.disasters.forEach(d=>{const c=SEVC[d.severity]||'#888',dim=d.status!=='Active';
+    L.circle([d.lat,d.lng],{radius:d.radius_m,color:c,fillColor:c,fillOpacity:dim?.06:.18,weight:2,opacity:dim?.5:.9,dashArray:d.verified?null:'6 6'}).on('click',()=>select('disasters',d.id,false)).addTo(layers.disasters);
+    add('disasters',d,L.marker([d.lat,d.lng],{title:d.name,icon:icon('d','!',dim?'#8793A6':c,null,!d.verified||stale(d))}));});
+  const DOT={ok:'#2E9E5B',warn:'#F2B134',bad:'#D64045'};
+  S.hospitals.forEach(h=>add('hospitals',h,L.marker([h.lat,h.lng],{title:h.name,icon:icon('h','H','#3B6EA8',DOT[hSt(h)[0]],!h.verified||stale(h))})));
+  S.shelters.forEach(s=>add('shelters',s,L.marker([s.lat,s.lng],{title:s.name,icon:icon('s','S','#F2B134',DOT[sSt(s)[0]],!s.verified||stale(s))})));
+  const TD={'Available':'#2E9E5B','En route':'#F2B134','On mission':'#3B6EA8','Offline':'#8793A6'};
+  S.teams.forEach(t=>add('teams',t,L.marker([t.lat,t.lng],{title:t.name,icon:icon('t','R','#1FA89A',TD[t.status],!t.verified||stale(t))})));
+  S.routes.forEach(r=>{const path=Array.isArray(r.path)?r.path:[];if(path.length<2)return;
+    const l=L.polyline(path,{color:rCol(r),weight:6,opacity:.95,dashArray:r.status==='blocked'?'10 10':(r.status==='allowed'&&r.verified)?null:'2 10'});
+    l.bindPopup(popup('routes',r));l.on('click',()=>select('routes',r.id,false));l.addTo(layers.routes);path.forEach(p=>pts.push(p));});
+  if(!fitted&&pts.length){map.fitBounds(L.latLngBounds(pts),{padding:[30,30]});fitted=true;}
+}
+
+/* ---------- data: Supabase REST + Auth over plain fetch (no external library to load) ---------- */
+const URLB=(CFG.SUPABASE_URL||'').replace(/\/+$/,''), KEY=CFG.SUPABASE_PUBLISHABLE_KEY||'';
+let session=null;
+try{session=JSON.parse(localStorage.getItem('dedm-session'));}catch(e){}
+function saveSession(x){session=x;try{x?localStorage.setItem('dedm-session',JSON.stringify(x)):localStorage.removeItem('dedm-session');}catch(e){}}
+async function call(path,opt){
+  opt=opt||{};
+  const h={apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+((!opt.anon&&session&&session.access_token)||KEY)};
+  if(opt.prefer)h.Prefer=opt.prefer;
+  let r;
+  try{r=await fetch(URLB+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined});}
+  catch(e){return {error:{message:'Network error: could not reach the server. Check your connection or network filters.'}};}
+  let j=null;try{j=await r.json();}catch(e){}
+  if(!r.ok)return {error:{message:(j&&(j.message||j.msg||j.error_description||j.error))||('HTTP '+r.status)}};
+  return {data:j};
+}
+const toSession=j=>j&&j.access_token?{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,user:j.user}:null;
+async function ensureSession(){
+  if(!session||session.expires_at-Date.now()>60000)return;
+  const r=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token},anon:true});
+  saveSession(r.error?null:toSession(r.data));
+}
+async function loadAll(){
+  await ensureSession();
+  const names=TABS.map(t=>t[0]);
+  const res=await Promise.all(names.map(n=>call('/rest/v1/'+n+'?select=*&order=name.asc')));
+  const bad=res.find(r=>r.error);
+  if(bad){status='error';errMsg=bad.error.message;return;}
+  names.forEach((n,i)=>{S[n]=res[i].data||[];});
+  status='ok';errMsg='';
+}
+async function setUser(){
+  const u=session&&session.user;me={user:u||null,role:'viewer',name:''};
+  if(u){const r=await call('/rest/v1/profiles?select=role,full_name&id=eq.'+encodeURIComponent(u.id));const pr=r.data&&r.data[0];me.role=(pr&&pr.role)||'citizen';me.name=(pr&&pr.full_name)||u.email;}
+}
+async function upd(t,id,patch){
+  if(!session||!canEdit(t))return toast('You are not allowed to edit this record.');
+  if(isStaff())patch.verified=(t==='routes'&&patch.status==='unverified')?false:true;
+  await ensureSession();
+  const r=await call('/rest/v1/'+t+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:patch,prefer:'return=representation'});
+  if(r.error)return toast('Update failed: '+r.error.message);
+  if(!r.data||!r.data.length)return toast('Not saved: you may not have permission for this record.');
+  toast('Saved.');await loadAll();render();
+}
+
+/* ---------- rendering ---------- */
+function kpis(){
+  const act=S.disasters.filter(d=>d.status==='Active'),crit=act.filter(d=>d.severity>=2).length;
+  const hf=S.hospitals.reduce((a,h)=>a+h.available_beds,0),ht=S.hospitals.reduce((a,h)=>a+h.total_beds,0),hFull=S.hospitals.filter(h=>h.available_beds===0||!h.er_open).length;
+  const sc=S.shelters.reduce((a,s)=>a+s.capacity,0),so=S.shelters.reduce((a,s)=>a+s.occupancy,0),op=sc?Math.round(so/sc*100):0,bp=ht?Math.round(hf/ht*100):0;
+  const av=S.teams.filter(t=>t.status==='Available').length,dep=S.teams.filter(t=>t.status==='On mission'||t.status==='En route').length;
+  const bl=S.routes.filter(r=>r.status==='blocked').length,un=S.routes.filter(r=>r.status==='unverified'||!r.verified).length,okr=S.routes.filter(r=>r.status==='allowed'&&r.verified).length;
+  $('#kpis').innerHTML='<div class="kpi"><div class="kpi-l">Active disasters</div><div class="kpi-v">'+act.length+'</div><div class="kpi-s">'+crit+' high or critical</div></div>'+
+   '<div class="kpi"><div class="kpi-l">Hospital beds free</div><div class="kpi-v">'+hf+' <small>of '+ht+'</small></div><div class="kpi-s">'+hFull+' full or ER closed</div><div class="bar"><i style="width:'+bp+'%"></i></div></div>'+
+   '<div class="kpi"><div class="kpi-l">Shelter places free</div><div class="kpi-v">'+(sc-so)+' <small>of '+sc+'</small></div><div class="kpi-s">'+op+'% occupied</div><div class="bar'+(op>80?' warn':'')+'"><i style="width:'+op+'%"></i></div></div>'+
+   '<div class="kpi"><div class="kpi-l">Teams available</div><div class="kpi-v">'+av+' <small>of '+S.teams.length+'</small></div><div class="kpi-s">'+dep+' deployed</div></div>'+
+   '<div class="kpi"><div class="kpi-l">Blocked routes</div><div class="kpi-v">'+bl+'</div><div class="kpi-s">'+un+' unverified · '+okr+' verified allowed</div></div>';
+}
+function head(){
+  const sim=Object.values(S).flat().filter(x=>x.is_simulated).length,b=$('#banner'),p=$('#dataPill');
+  p.textContent=status==='loading'?'LOADING…':status==='error'?'DATA ERROR':sim?'SIMULATED DATA':'DATABASE DATA';p.className='pill'+(sim||status!=='ok'?'':' live');
+  if(status==='error'){b.hidden=false;b.className='banner err';b.textContent='Could not load data: '+errMsg;return;}
+  let n=0;Object.keys(S).forEach(t=>S[t].forEach(x=>{if(!x.verified||stale(x))n++;}));
+  b.hidden=!(n>0&&status==='ok');b.className='banner';b.textContent='Data reliability: '+n+' record'+(n===1?' is':'s are')+' unverified or older than '+STALE+' minutes. Check them before acting.';
+  $('#authBtn').textContent=me.user?'Sign out':'Sign in';$('#who').textContent=me.user?me.name+' · '+me.role:'';
+}
+function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>'<button class="tab" role="tab" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+l+'<span class="n">'+(k==='disasters'?S.disasters.filter(d=>d.status==='Active').length:S[k].length)+'</span></button>').join('');}
+function ctl(t,x){
+  if(!me.user)return '<div class="edit"><p class="hint">Sign in with an authorized account to update records.</p></div>';
+  if(!canEdit(t))return '<div class="edit"><p class="hint">Your role ('+esc(me.role)+') cannot edit this record.</p></div>';
+  const D='data-t="'+t+'" data-id="'+x.id+'"',st=(f,ds)=>ds.map(d=>'<button class="btn sm" type="button" data-act="adj" data-f="'+f+'" data-d="'+d+'" '+D+'>'+(d>0?'+':'−')+Math.abs(d)+'</button>').join('');
+  const sel2=(f,opts,cur,num)=>'<select data-act="set" data-k="'+(num?'n':'s')+'" data-f="'+f+'" '+D+'>'+opts.map(([v,l])=>'<option value="'+v+'"'+(String(v)===String(cur)?' selected':'')+'>'+l+'</option>').join('')+'</select>';
+  let h='';
+  if(t==='hospitals')h='<label>Beds available '+st('available_beds',[-10,-1,1,10])+'</label><label><input type="checkbox" data-act="set" data-k="b" data-f="er_open" '+D+(x.er_open?' checked':'')+'> Emergency room open</label>';
+  if(t==='shelters')h='<label>Occupied '+st('occupancy',[-10,-1,1,10])+'</label>';
+  if(t==='teams')h='<label>Status '+sel2('status',TEAM_ST.map(s=>[s,s]),x.status)+'</label>';
+  if(t==='disasters')h='<label>Severity '+sel2('severity',SEV.map((s,i)=>[i,s]),x.severity,true)+'</label><label>Status '+sel2('status',D_ST.map(s=>[s,s]),x.status)+'</label>';
+  if(t==='routes')h='<label>Route status '+sel2('status',Object.keys(R_ST).map(k=>[k,R_ST[k]]),x.status)+'</label><label style="display:block">Reason / note <input type="text" maxlength="200" value="'+esc(x.reason||'')+'" data-act="set" data-k="s" data-f="reason" '+D+'></label>';
+  return '<div class="edit">'+h+'<p class="hint">'+(isStaff()?'Your update is recorded as verified by '+esc(me.role)+'.':'Your update is recorded but stays “Unverified” until an authority confirms it.')+'</p></div>';
+}
+function recs(d){
+  const r={h:nearest(S.hospitals,d,h=>h.er_open&&h.available_beds>0),s:nearest(S.shelters,d,s=>s.occupancy<s.capacity),t:nearest(S.teams,d,t=>t.status==='Available')};
+  const li=(lbl,o,txt,tt)=>o?'<li><span>'+lbl+': <b>'+esc(o.item.name)+'</b> ('+o.km.toFixed(1)+' km'+txt(o.item)+')</span><button class="btn sm" type="button" data-act="goto" data-t="'+tt+'" data-id="'+o.item.id+'">Show</button></li>':'<li><span>No '+lbl.toLowerCase()+' available</span></li>';
+  return '<strong>Suggested nearby resources</strong><ul class="recs">'+li('Hospital with beds',r.h,i=>', '+i.available_beds+' beds','hospitals')+li('Shelter with space',r.s,i=>', '+(i.capacity-i.occupancy)+' places','shelters')+li('Nearest free team',r.t,()=>'','teams')+'</ul><p class="hint">Straight-line distances, not road distances. Check route status before sending anyone.</p>'+
+   (me.user&&isStaff()&&r.t&&d.status==='Active'?'<p style="margin-top:6px"><button class="btn sm primary" type="button" data-act="dispatch" data-t="disasters" data-id="'+d.id+'" data-team="'+r.t.item.id+'">Dispatch '+esc(r.t.item.name)+'</button></p>':'');
+}
+function item(t,x){
+  const on=sel&&sel.t===t&&sel.id===x.id;let color,ic,sq='',meta,badges,body='';
+  if(t==='disasters'){color=SEVC[x.severity];ic='!';sq='sq';meta=esc(x.type)+' · about '+Number(x.affected_people).toLocaleString()+' affected';badges='<span class="badge '+(x.severity>=2?'bad':x.severity===1?'warn':'ok')+'">'+SEV[x.severity]+'</span><span class="badge">'+esc(x.status)+'</span>';
+    if(on)body='<dl class="kv"><dt>Area</dt><dd>about '+(x.radius_m/1000).toFixed(1)+' km radius</dd><dt>Updated</dt><dd>'+ago(x.updated_at)+'</dd></dl>'+recs(x);}
+  if(t==='hospitals'){const s=hSt(x);color='#3B6EA8';ic='H';meta=x.available_beds+' of '+x.total_beds+' beds free';badges='<span class="badge '+s[0]+'">'+s[1]+'</span>';
+    if(on)body='<dl class="kv"><dt>Emergency room</dt><dd>'+(x.er_open?'Open':'Closed')+'</dd><dt>Services</dt><dd>'+esc((x.services||[]).join(', '))+'</dd><dt>Updated</dt><dd>'+ago(x.updated_at)+'</dd></dl>';}
+  if(t==='shelters'){const s=sSt(x),pct=x.capacity?Math.round(x.occupancy/x.capacity*100):0;color='#F2B134';ic='S';meta=x.occupancy+' of '+x.capacity+' occupied ('+pct+'%)';badges='<span class="badge '+s[0]+'">'+s[1]+'</span>';
+    if(on)body='<dl class="kv"><dt>Free places</dt><dd>'+(x.capacity-x.occupancy)+'</dd><dt>Updated</dt><dd>'+ago(x.updated_at)+'</dd></dl><div class="bar'+(pct>85?' warn':'')+'"><i style="width:'+pct+'%"></i></div>';}
+  if(t==='teams'){const as=x.assigned_disaster_id&&find('disasters',x.assigned_disaster_id);color='#1FA89A';ic='R';meta=esc(x.kind)+' · '+x.members+' members';badges='<span class="badge '+({'Available':'ok','En route':'warn','On mission':'','Offline':'bad'}[x.status]||'')+'">'+esc(x.status)+'</span>';
+    if(on)body='<dl class="kv"><dt>Assignment</dt><dd>'+(as?esc(as.name):'None')+'</dd><dt>Updated</dt><dd>'+ago(x.updated_at)+'</dd></dl>';}
+  if(t==='routes'){color=rCol(x);ic=x.status==='blocked'?'✕':(x.status==='allowed'&&x.verified)?'✓':'?';meta=esc(x.reason||'');badges='<span class="badge '+({allowed:x.verified?'ok':'warn',blocked:'bad',unverified:'warn'}[x.status])+'">'+R_ST[x.status]+'</span>';
+    if(on)body='<dl class="kv"><dt>Updated</dt><dd>'+ago(x.updated_at)+'</dd></dl><p class="hint">A route is only safe if the relevant authority has confirmed it.</p>';}
+  return '<article class="item'+(on?' sel':'')+'" data-key="'+x.id+'"><button class="item-h" type="button" data-act="sel" data-t="'+t+'" data-id="'+x.id+'" aria-expanded="'+!!on+'"><span class="ic '+sq+'" style="--c:'+color+'" aria-hidden="true">'+ic+'</span><span><span class="item-n">'+esc(x.name)+'</span><span class="item-m">'+meta+'</span><span class="badges">'+badges+' '+fresh(x)+'</span></span></button>'+(on?'<div class="item-b">'+body+ctl(t,x)+'</div>':'')+'</article>';
+}
+function list(){
+  const el=$('#list'),top=el.scrollTop;
+  if(status==='loading')el.innerHTML='<p class="empty">Loading data…</p>';
+  else if(status==='error')el.innerHTML='<p class="empty">Data could not be loaded.<br><button class="btn sm" type="button" data-act="retry" style="margin-top:8px">Try again</button></p>';
+  else{let rows=S[tab];if(onlyAttn)rows=rows.filter(x=>needs(tab,x));el.innerHTML=rows.length?rows.map(x=>item(tab,x)).join(''):'<p class="empty">'+(onlyAttn?'Nothing needs attention here.':'No records.')+'</p>';}
+  el.scrollTop=top;
+}
+function debug(){
+  if(!/[?&]debug/.test(location.search))return;
+  const d=$('#debug'),el=$('#map');d.hidden=false;
+  d.textContent=['version: 2026-12-16a','protocol: '+location.protocol,'browser: '+navigator.userAgent,'devicePixelRatio: '+devicePixelRatio,'leaflet: '+(window.L?L.version:'NOT LOADED'),'leaflet css applied: '+dbg.css,'backend configured: '+!!(CFG.SUPABASE_URL&&CFG.SUPABASE_PUBLISHABLE_KEY),'data status: '+status+(errMsg?' ('+errMsg+')':''),'map size: '+el.clientWidth+' x '+el.clientHeight,'tiles ok/err: '+dbg.tilesOk+' / '+dbg.tilesErr].join('\n');
+}
+function render(){head();kpis();tabs();list();syncMap();debug();}
+
+/* ---------- selection & events ---------- */
+function select(t,id,fly){
+  const same=sel&&sel.t===t&&sel.id===id;sel=(same&&fly===undefined)?null:{t,id};tab=t;render();
+  const x=find(t,id);if(!sel||!map||!x)return;
+  if(fly!==false){if(t==='routes'&&Array.isArray(x.path)&&x.path.length)map.fitBounds(L.latLngBounds(x.path),{padding:[60,60],maxZoom:15});else map.flyTo([x.lat,x.lng],Math.max(map.getZoom(),14),{duration:.6});}
+  const c=document.querySelector('.item[data-key="'+id+'"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;sel=null;render();});
+$('#onlyAttn').addEventListener('change',e=>{onlyAttn=e.target.checked;list();});
+$('#list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;const {act,t,id}=b.dataset;
+  if(act==='retry'){status='loading';render();loadAll().then(render);return;}
+  if(act==='sel'){if(sel&&sel.t===t&&sel.id===id){sel=null;render();}else select(t,id,true);return;}
+  if(act==='goto'){select(t,id,true);return;}
+  const x=find(t,id);if(!x)return;
+  if(act==='adj'){const f=b.dataset.f,max=f==='available_beds'?x.total_beds:x.capacity,v=Math.min(max,Math.max(0,x[f]+Number(b.dataset.d)));if(v===x[f])return toast('Already at the limit.');upd(t,id,{[f]:v});}
+  if(act==='dispatch')upd('teams',b.dataset.team,{status:'En route',assigned_disaster_id:id});
+});
+$('#list').addEventListener('change',e=>{
+  const c=e.target.closest('[data-act="set"]');if(!c)return;const {t,id,f,k}=c.dataset;
+  const v=k==='b'?c.checked:k==='n'?Number(c.value):c.value.trim().slice(0,200);upd(t,id,{[f]:v});
+});
+$('#chips').innerHTML=LAYERS.map(([k,l,c])=>'<label class="chip"><input type="checkbox" checked data-layer="'+k+'"><span class="sw" style="background:'+c+'"></span>'+l+'</label>').join('');
+$('.toolbar').addEventListener('change',e=>{const c=e.target.closest('[data-layer]');if(!c||!map)return;const g=layers[c.dataset.layer];c.checked?map.addLayer(g):map.removeLayer(g);});
+$('#resetView').addEventListener('click',()=>{if(map){map.closePopup();fitted=false;syncMap();}});
+$('#numBtn').addEventListener('click',()=>{const d=$('#numDlg');d.showModal?d.showModal():d.setAttribute('open','');});
+$('#numClose').addEventListener('click',()=>{const d=$('#numDlg');d.close?d.close():d.removeAttribute('open');});
+
+/* ---------- auth (real Supabase Auth; no secrets in this file) ---------- */
+$('#authBtn').addEventListener('click',async()=>{
+  if(!URLB||!KEY)return toast('The backend is not configured.');
+  if(session){await call('/auth/v1/logout',{method:'POST'});saveSession(null);await setUser();await loadAll();render();toast('Signed out.');return;}
+  $('#authMsg').textContent='';const d=$('#authDlg');d.showModal?d.showModal():d.setAttribute('open','');
+});
+$('#authCancel').addEventListener('click',()=>$('#authDlg').close());
+async function doAuth(up){
+  const email=$('#em').value.trim(),password=$('#pw').value,m=$('#authMsg');
+  if(!email||password.length<8){m.textContent='Enter an email and a password of at least 8 characters.';return;}
+  m.textContent='Please wait…';
+  const r=up?await call('/auth/v1/signup',{method:'POST',anon:true,body:{email,password,data:{full_name:$('#fn').value.trim().slice(0,100)}}})
+            :await call('/auth/v1/token?grant_type=password',{method:'POST',anon:true,body:{email,password}});
+  if(r.error){m.textContent=r.error.message;return;}
+  const x=toSession(r.data);
+  if(!x){m.textContent='Account created. Check your email to confirm it, then sign in.';return;}
+  saveSession(x);await setUser();await loadAll();render();$('#pw').value='';$('#authDlg').close();toast('Signed in.');
+}
+$('#signIn').addEventListener('click',()=>doAuth(false));
+$('#signUp').addEventListener('click',()=>doAuth(true));
+
+/* ---------- boot ---------- */
+async function boot(){
+  render();
+  const [css,lf]=await Promise.all([
+    loadTag('css',['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css','https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css']),
+    loadTag('js',['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js','https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'])]);
+  dbg.leaflet=!!lf;
+  initMap();
+  if(URLB&&KEY){try{await ensureSession();await setUser();await loadAll();}catch(e){status='error';errMsg=e.message;}}
+  else{status='error';errMsg='Backend settings are missing: config.js did not load. Keep it in the same folder as index.html.';}
+  render();
+}
+setInterval(async()=>{const a=document.activeElement;if(a&&$('#list').contains(a)&&/INPUT|SELECT/.test(a.tagName))return;if(URLB&&KEY)await loadAll();render();},30000);
+boot();
+})();
+</script>
+</body>
+</html>
