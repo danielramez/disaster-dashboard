@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergency Portal · Disaster Emergency Management Dashboard</title>
+<style>
+:root{--navy:#0F1B2D;--bg:#F1F4F8;--ink:#0F1B2D;--muted:#55637A;--line:#DDE3EC;--orange:#F26B21;--blue:#3B6EA8;color-scheme:light}
+*{box-sizing:border-box}
+html{overflow-y:scroll}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Calibri,Arial,sans-serif}
+h1,h2,h3,p{margin:0}h2{font-size:20px;margin-bottom:6px}h3{font-size:16px;margin:14px 0 6px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{background:var(--navy);color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;flex-wrap:wrap}
+.top h1{font-size:19px}.top p{font-size:12.5px;color:#C5CFDD}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;min-height:38px;text-decoration:none;display:inline-block;color:var(--ink)}
+.btn:hover{background:#EEF2F7}.btn.primary{background:#B9480A;border-color:#B9480A;color:#fff}
+.btn.danger{background:#B3262C;border-color:#B3262C;color:#fff;font-weight:700}.btn.dark{background:transparent;border-color:#5B6C86;color:#fff}.btn.sm{padding:4px 10px;min-height:32px;font-size:14px}
+.banner{background:#FFF1D6;color:#6B4200;border-bottom:1px solid #F0D49A;padding:9px 20px;font-size:14px}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 2px rgba(15,27,45,.08);padding:18px;margin-bottom:14px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+nav button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap;font-weight:600;color:var(--muted)}
+nav button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+label{display:block;margin:10px 0 4px;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;border:1px solid #B9C3D2;border-radius:6px;padding:8px;background:#fff}
+input[type=checkbox]{width:auto;margin-right:6px}
+.hint{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#E9EDF3;color:#3D4A60}
+.badge.ok{background:#E3F4EA;color:#1D6B3B}.badge.warn{background:#FFF1D6;color:#6B4200}.badge.bad{background:#FBE3E4;color:#9B1C22}
+.it{border:1px solid var(--line);border-radius:9px;padding:12px;margin:8px 0}
+.it .grid{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+details{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:8px 0}summary{cursor:pointer;font-weight:700}
+details ul{margin:8px 0 0;padding-left:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:92vw}#toast.show{opacity:1}
+ol,ul{padding-left:20px}.pwrap{position:relative}.pwrap input{padding-right:72px}.pwrap button{position:absolute;right:5px;top:50%;transform:translateY(-50%)}
+@media (max-width:640px){.it .grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Emergency Portal</h1><p>Disaster Emergency Management Dashboard · IVY STEM International School</p></div>
+  <div class="row"><a class="btn dark" href="index.html">← Map dashboard</a><span id="who" class="hint" style="color:#C5CFDD"></span><button class="btn dark" id="out" type="button" hidden>Sign out</button></div>
+</header>
+<div class="banner">Demonstration project. Do not enter real medical or personal information. In a real emergency call 122 (police), 123 (ambulance), 180 (fire) or 112.</div>
+<main class="wrap">
+  <section class="card" id="login" hidden>
+    <h2>Sign in or create a public account</h2>
+    <p class="hint">Hospital, shelter, team, authority and admin roles are assigned by an administrator after you create an account.</p>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="email">
+    <label for="pw">Password (8+ characters)</label><div class="pwrap"><input id="pw" type="password" autocomplete="current-password"><button class="btn sm" type="button" data-show="pw" aria-label="Show or hide password">Show</button></div>
+    <label for="fn">Full name (for new accounts)</label><input id="fn" type="text" autocomplete="name">
+    <p class="hint" id="amsg" role="status" style="margin-top:8px"></p>
+    <p class="row" style="margin-top:10px"><button class="btn primary" id="si" type="button">Sign in</button><button class="btn" id="su" type="button">Create account</button><button class="btn" id="fg" type="button">Forgot password?</button></p>
+  </section>
+  <section class="card" id="reset" hidden><h2>Set a new password</h2><label for="np">New password (8+ characters)</label><div class="pwrap"><input id="np" type="password" autocomplete="new-password"><button class="btn sm" type="button" data-show="np" aria-label="Show or hide password">Show</button></div><p class="hint" id="rmsg" role="status" style="margin-top:8px"></p><p style="margin-top:10px"><button class="btn primary" id="rs" type="button">Save new password</button></p></section>
+  <nav id="tabs" aria-label="Sections"></nav>
+  <section class="card" id="view" aria-live="polite"></section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG=Object.assign({SUPABASE_URL:'https://dkqcwdjsasrzggsnfdnu.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_f8m1WwaWZCyJ2VigTiG6pw_WXu0JJ4o'},window.APP_CONFIG||{}); // public values only
+const URLB=CFG.SUPABASE_URL.replace(/\/+$/,''),KEY=CFG.SUPABASE_PUBLISHABLE_KEY;
+let session=null;try{session=JSON.parse(localStorage.getItem('dedm-session'));}catch(e){}
+let me={user:null,role:'viewer',name:''},tab='guide',orgs=[],pos=null;
+const ROLES=['citizen','hospital','shelter','team','authority','admin'],KINDS=['authority','hospital','shelter','rescue'];
+
+/* ---- backend (plain fetch, same client as the map page; session is shared) ---- */
+function save(x){session=x;try{x?localStorage.setItem('dedm-session',JSON.stringify(x)):localStorage.removeItem('dedm-session');}catch(e){}}
+async function call(path,o){o=o||{};
+  const h={apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+((!o.anon&&session&&session.access_token)||KEY)};if(o.prefer)h.Prefer=o.prefer;
+  let r;try{r=await fetch(URLB+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined});}
+  catch(e){return {error:{message:'Network error: could not reach the server.'}};}
+  let j=null;try{j=await r.json();}catch(e){}
+  if(!r.ok)return {error:{message:(j&&(j.message||j.msg||j.error_description||j.error))||('HTTP '+r.status)}};
+  return {data:j};}
+const toSession=j=>j&&j.access_token?{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,user:j.user}:null;
+async function ensure(){if(!session||session.expires_at-Date.now()>60000)return;
+  const r=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token},anon:true});save(r.error?null:toSession(r.data));}
+async function setUser(){const u=session&&session.user;me={user:u||null,role:'viewer',name:''};
+  if(u){const r=await call('/rest/v1/profiles?select=role,full_name,org_id&id=eq.'+encodeURIComponent(u.id));const p=r.data&&r.data[0];me.role=(p&&p.role)||'citizen';me.name=(p&&p.full_name)||u.email;me.org=(p&&p.org_id)||null;
+    const o=await call('/rest/v1/organizations?select=id,name,kind&order=name.asc');orgs=o.data||[];}}
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3200);};
+const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-new Date(ts))/6e4));return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago';};
+const orgName=id=>{const o=orgs.find(x=>x.id===id);return o?o.name:'General';};
+const optList=(arr,cur)=>arr.map(([v,l])=>'<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(l)+'</option>').join('');
+const orgOpts=cur=>optList([['','— none / general —']].concat(orgs.map(o=>[o.id,o.name+' ('+o.kind+')'])),cur||'');
+function getPos(){return new Promise(res=>{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>res({lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)}),()=>res(null),{timeout:8000});});}
+
+/* ---- tabs per role ---- */
+function tabsFor(){
+  const base=[['start','Start here']];
+  if(!me.user)return base.concat([['guide','Safety guide']]);
+  const det=['details','My details'];
+  if(me.role==='citizen')return base.concat([['home','Check-in'],['report','New report'],['mine','My reports'],['ask','Ask a question'],det,['card','Emergency card'],['guide','Safety guide']]);
+  if(me.role==='admin')return base.concat([['users','Users & roles'],['orgs','Organizations'],['facilities','Facilities'],['reports','Reports & check-ins'],['inbox','Questions'],['audit','Audit log'],det,['guide','Safety guide']]);
+  if(me.role==='authority')return base.concat([['inbox','Questions'],['reports','Reports & check-ins'],det,['guide','Safety guide']]);
+  return base.concat([['inbox','Questions'],det,['guide','Safety guide']]);
+}
+function drawTabs(){const t=tabsFor();if(!t.some(x=>x[0]===tab))tab=t[0][0];
+  $('#tabs').innerHTML=t.map(([k,l])=>'<button type="button" data-tab="'+k+'" aria-selected="'+(tab===k)+'">'+l+'</button>').join('');
+  $('#login').hidden=!!me.user;$('#out').hidden=!me.user;$('#who').textContent=me.user?me.name+' · '+me.role+(me.org?' · '+orgName(me.org):''):'';}
+
+/* ---- views ---- */
+const V={};
+V.home=async()=>{const r=await call('/rest/v1/checkins?select=*&user_id=eq.'+encodeURIComponent(me.user.id)+'&order=created_at.desc&limit=1');const l=r.data&&r.data[0];
+  return '<h2>Hello, '+esc(me.name)+'</h2><p class="hint">Tell responders how you are. This is not an emergency call: if you are in danger, call first.</p>'+
+  '<label for="ck-note">Note (optional)</label><input id="ck-note" maxlength="200"><label><input type="checkbox" id="ck-loc"> Share my current location</label>'+
+  '<p class="row" style="margin-top:10px"><button class="btn primary" data-act="ck" data-s="safe" type="button">I’m safe</button><button class="btn danger" data-act="ck" data-s="need_help" type="button">I need help</button></p>'+
+  '<p class="hint" style="margin-top:10px">'+(l?'Last check-in: '+(l.status==='safe'?'safe':'needs help')+' · '+ago(l.created_at):'No check-ins yet.')+'</p>';};
+V.report=async()=>'<h2>New report</h2><p class="hint">Reports start as “new” and are reviewed by staff. A report is not an official confirmation.</p>'+
+  '<label for="rp-k">Type</label><select id="rp-k">'+optList(['Flood','Fire','Earthquake','Storm','Blocked road','Other'].map(x=>[x,x]))+'</select>'+
+  '<label for="rp-d">What do you see?</label><textarea id="rp-d" rows="4" maxlength="1000"></textarea>'+
+  '<p class="row" style="margin-top:8px"><button class="btn" data-act="loc" type="button">Use my current location</button><span id="rp-l" class="hint">'+(pos?pos.lat+', '+pos.lng:'No location added')+'</span></p>'+
+  '<p style="margin-top:10px"><button class="btn primary" data-act="rp" type="button">Send report</button></p>';
+V.mine=async()=>{const r=await call('/rest/v1/reports?select=*&reporter=eq.'+encodeURIComponent(me.user.id)+'&order=created_at.desc');
+  if(r.error)return err(r);const c={new:'warn',reviewing:'',confirmed:'ok',rejected:'bad'};
+  return '<h2>My reports</h2>'+((r.data||[]).map(x=>'<div class="it"><b>'+esc(x.kind)+'</b> <span class="badge '+(c[x.status]||'')+'">'+esc(x.status)+'</span><p>'+esc(x.description)+'</p><p class="hint">'+ago(x.created_at)+'</p></div>').join('')||'<p class="hint">No reports yet.</p>');};
+V.ask=async()=>{const r=await call('/rest/v1/questions?select=*&asker=eq.'+encodeURIComponent(me.user.id)+'&order=created_at.desc');if(r.error)return err(r);
+  return '<h2>Ask a question</h2><p class="hint">Ask a hospital, shelter or authority. Do not use this for emergencies.</p>'+
+  '<label for="q-o">To</label><select id="q-o">'+orgOpts('')+'</select><label for="q-s">Subject</label><input id="q-s" maxlength="120"><label for="q-b">Your question</label><textarea id="q-b" rows="4" maxlength="1000"></textarea>'+
+  '<p style="margin-top:10px"><button class="btn primary" data-act="ask" type="button">Send question</button></p><h3>Your questions</h3>'+
+  ((r.data||[]).map(q=>'<div class="it"><b>'+esc(q.subject)+'</b> <span class="badge '+(q.status==='answered'?'ok':'warn')+'">'+q.status+'</span> <span class="hint">to '+esc(orgName(q.org_id))+'</span><p>'+esc(q.body)+'</p>'+(q.answer?'<p style="margin-top:6px"><b>Answer:</b> '+esc(q.answer)+'</p>':'')+'</div>').join('')||'<p class="hint">No questions yet.</p>');};
+V.card=async()=>{const r=await call('/rest/v1/emergency_cards?select=*&user_id=eq.'+encodeURIComponent(me.user.id));const c=(r.data&&r.data[0])||{};
+  return '<h2>Emergency card</h2><p class="hint"><b>Demo data only.</b> Real medical data needs legal and security review before storage. Only you can read this card.</p>'+
+  '<label for="c-b">Blood type</label><select id="c-b">'+optList([['','—']].concat(['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(x=>[x,x])),c.blood_type||'')+'</select>'+
+  '<label for="c-a">Allergies</label><input id="c-a" maxlength="300" value="'+esc(c.allergies||'')+'"><label for="c-n">Emergency contact name</label><input id="c-n" maxlength="100" value="'+esc(c.contact_name||'')+'"><label for="c-p">Emergency contact phone</label><input id="c-p" type="tel" maxlength="30" value="'+esc(c.contact_phone||'')+'">'+
+  '<p style="margin-top:10px"><button class="btn primary" data-act="card" type="button">Save card</button></p>';};
+V.guide=async()=>{const G=[['Flood',['Move to higher ground early; do not wait for the water to rise.','Never walk or drive through floodwater: it can be deeper and faster than it looks.','Stay away from electrical equipment and downed power lines.','Follow evacuation instructions from the authorities.']],
+ ['Earthquake',['Drop, cover and hold on; stay away from windows and heavy furniture.','If outside, move away from buildings, walls and power lines.','Expect aftershocks. If you smell gas, leave the building and call the emergency services.']],
+ ['Fire',['Leave immediately and close doors behind you; do not stop for belongings.','Stay low under smoke and do not use elevators.','Call the fire service (180 in Egypt) once you are safe.']],
+ ['Storm',['Stay indoors, away from windows.','Avoid flooded roads and anything that might fall.','Keep away from downed power lines.']],
+ ['Using this site',['A route marked “Unverified” has not been confirmed by any authority: do not rely on it.','Records marked “Simulated” are demonstration data, not real incidents.','The map is not a replacement for the emergency numbers.']]];
+  return '<h2>Safety guide</h2><p class="hint">General guidance only. Always follow instructions from the authorities.</p>'+G.map(g=>'<details><summary>'+g[0]+'</summary><ul>'+g[1].map(i=>'<li>'+i+'</li>').join('')+'</ul></details>').join('');};
+V.inbox=async()=>{const r=await call('/rest/v1/questions?select=*&order=created_at.desc&limit=100');if(r.error)return err(r);
+  const own=['hospital','shelter','team'].includes(me.role)?'<p class="hint">Update your beds, occupancy or team status on the <a href="index.html">map dashboard</a>.</p>':'';
+  return '<h2>Questions</h2>'+own+((r.data||[]).map(q=>'<div class="it"><b>'+esc(q.subject)+'</b> <span class="badge '+(q.status==='answered'?'ok':'warn')+'">'+q.status+'</span> <span class="hint">to '+esc(orgName(q.org_id))+' · '+ago(q.created_at)+'</span><p>'+esc(q.body)+'</p>'+
+    (q.status==='answered'?'<p style="margin-top:6px"><b>Answer:</b> '+esc(q.answer)+'</p>':'<textarea id="an-'+q.id+'" rows="3" maxlength="2000" placeholder="Write an answer"></textarea><p style="margin-top:6px"><button class="btn sm primary" data-act="ans" data-id="'+q.id+'" type="button">Send answer</button></p>')+'</div>').join('')||'<p class="hint">No questions.</p>');};
+V.reports=async()=>{const [r,c]=await Promise.all([call('/rest/v1/reports?select=*&order=created_at.desc&limit=100'),call('/rest/v1/checkins?select=*&status=eq.need_help&order=created_at.desc&limit=30')]);if(r.error)return err(r);
+  const map=x=>x.lat!=null?' · <a href="https://www.openstreetmap.org/?mlat='+x.lat+'&mlon='+x.lng+'#map=16/'+x.lat+'/'+x.lng+'" target="_blank" rel="noopener">location</a>':'';
+  return '<h2>Reports</h2>'+((r.data||[]).map(x=>'<div class="it"><b>'+esc(x.kind)+'</b> <span class="hint">'+ago(x.created_at)+map(x)+'</span><p>'+esc(x.description)+'</p><div class="row" style="margin-top:6px"><select id="rs-'+x.id+'" style="width:auto">'+optList(['new','reviewing','confirmed','rejected'].map(s=>[s,s]),x.status)+'</select><button class="btn sm" data-act="rv" data-id="'+x.id+'" type="button">Save status</button></div></div>').join('')||'<p class="hint">No reports.</p>')+
+  '<h3>Check-ins: need help</h3>'+((c.data||[]).map(x=>'<div class="it"><span class="badge bad">needs help</span> <span class="hint">'+ago(x.created_at)+map(x)+'</span><p>'+esc(x.note||'(no note)')+'</p></div>').join('')||'<p class="hint">None.</p>');};
+V.users=async()=>{const r=await call('/rest/v1/rpc/admin_list_users',{method:'POST',body:{}});if(r.error)return err(r);
+  return '<h2>Users & roles</h2><p class="hint">Changing a role is logged in the audit log. Give institution roles an organization.</p>'+(r.data||[]).map(u=>'<div class="it"><b>'+esc(u.full_name||'(no name)')+'</b> <span class="hint">'+esc(u.email)+'</span><div class="grid"><label>Role<select id="ur-'+u.id+'">'+optList(ROLES.map(x=>[x,x]),u.role)+'</select></label><label>Organization<select id="uo-'+u.id+'">'+orgOpts(u.org_id)+'</select></label><button class="btn sm primary" data-act="role" data-id="'+u.id+'" type="button">Save</button></div></div>').join('');};
+V.orgs=async()=>'<h2>Organizations</h2>'+(orgs.map(o=>'<div class="it"><b>'+esc(o.name)+'</b> <span class="badge">'+esc(o.kind)+'</span></div>').join('')||'<p class="hint">None yet.</p>')+
+  '<h3>Add organization</h3><label for="o-n">Name</label><input id="o-n" maxlength="120"><label for="o-k">Kind</label><select id="o-k">'+optList(KINDS.map(x=>[x,x]))+'</select><p style="margin-top:10px"><button class="btn primary" data-act="org" type="button">Add</button></p>';
+V.audit=async()=>{const r=await call('/rest/v1/audit_log?select=*&order=at.desc&limit=50');if(r.error)return err(r);
+  return '<h2>Audit log</h2><p class="hint">Last 50 changes.</p>'+(r.data||[]).map(a=>'<div class="it"><b>'+esc(a.tbl)+'</b> · '+esc(a.op)+' <span class="hint">'+ago(a.at)+' · by '+esc(String(a.actor||'system').slice(0,8))+' · row '+esc(String(a.row_id||'').slice(0,8))+'</span></div>').join('');};
+
+const field=(id,l,t,m,v)=>'<label for="'+id+'">'+l+'</label><input id="'+id+'" type="'+t+'" maxlength="'+m+'" value="'+esc(v||'')+'">';
+const RL={citizen:'Public user',hospital:'Hospital',shelter:'Shelter',team:'Rescue team',authority:'Authority',admin:'Administrator'};
+V.start=async()=>{
+  const flow='<ol><li><b>Citizens</b> check in, report incidents and ask questions.</li><li><b>Authorities</b> review reports, answer questions and verify information.</li><li><b>Hospitals, shelters and rescue teams</b> keep their own records up to date (beds, occupancy, status).</li><li>The <b>map dashboard</b> shows everything together with its verification status, so coordinators can see what is confirmed and what is not.</li></ol>';
+  const terms='<h3>What the labels mean</h3><ul><li><span class="badge ok">Verified</span> confirmed by an authority or administrator.</li><li><span class="badge warn">Unverified</span> reported but not yet confirmed. Do not rely on it.</li><li><span class="badge warn">Stale</span> not updated for more than 60 minutes.</li><li><span class="badge">Simulated</span> demonstration data, not a real incident.</li></ul>';
+  const mapBtn='<p style="margin-top:12px"><a class="btn primary" href="index.html">Open the map dashboard</a></p>';
+  if(!me.user)return '<h2>Welcome</h2><p>This platform gives coordinators, hospitals and the public one shared picture during an emergency.</p><h3>How it works</h3>'+flow+terms+'<p class="hint">Sign in above or create a public account to try it. Demonstration only: all data is simulated.</p>'+mapBtn;
+  const T={
+    citizen:['Open “Check-in” and press “I’m safe”.','Send a test report in “New report” and follow its status in “My reports”.','Ask a hospital a question in “Ask a question”.','Fill in “My details” and your emergency card (demo data only).','Open the map dashboard and switch the layers on and off.'],
+    hospital:['Open the map dashboard and select your hospital in the list.','Change beds or the emergency room status. Your change is saved as Unverified until an authority confirms it.','Answer citizen questions in “Questions”.'],
+    shelter:['Open the map dashboard and select your shelter in the list.','Update the number of people staying there. It is saved as Unverified until an authority confirms it.','Answer citizen questions in “Questions”.'],
+    team:['Open the map dashboard and select your team in the list.','Update your status (Available, En route, On mission, Offline).','Answer citizen questions in “Questions”.'],
+    authority:['Review citizen reports in “Reports & check-ins” and set their status.','Answer citizen questions in “Questions”.','On the map dashboard, update a route or a disaster: your update counts as verified.','Look at citizens who pressed “I need help”.'],
+    admin:['Open “Users & roles” and give people a role and an organization.','Open “Organizations” to add hospitals, shelters, teams or authorities.','Open “Facilities” and link each hospital, shelter and team record to its organization, so only that organization can edit it.','Open “Audit log” to see every change.','Try the other roles with your demo accounts to see what each person sees.']}[me.role]||[];
+  let own='';
+  if(['hospital','shelter','team'].includes(me.role)){
+    if(!me.org)own='<p class="badge bad">Your account is not linked to an organization yet. Ask the administrator to link it, otherwise you cannot edit anything.</p>';
+    else{const rs=await Promise.all(['hospitals','shelters','teams'].map(t=>call('/rest/v1/'+t+'?select=name&org_id=eq.'+encodeURIComponent(me.org))));
+      const names=[].concat(...rs.map(r=>(r.data||[]).map(x=>x.name)));
+      own='<p><b>Your organization:</b> '+esc(orgName(me.org))+'</p><p><b>Records you can edit:</b> '+(names.length?esc(names.join(', ')):'none linked yet (ask the administrator)')+'</p>';}}
+  return '<h2>Welcome, '+esc(me.name)+'</h2><p class="hint">Your role: <b>'+RL[me.role]+'</b></p>'+own+'<h3>Try this first</h3><ol>'+T.map(x=>'<li>'+x+'</li>').join('')+'</ol><h3>How the platform works</h3>'+flow+terms+'<p class="hint">Demonstration only: do not enter real personal or medical information.</p>'+mapBtn;};
+V.details=async()=>{const r=await call('/rest/v1/user_details?select=*&user_id=eq.'+encodeURIComponent(me.user.id));if(r.error)return err(r);const d=(r.data&&r.data[0])||{};
+  return '<h2>My details</h2><p class="hint">Visible only to you. <b>Demo data only</b>: do not enter real personal or medical information in this prototype.</p><p class="hint">Account: '+esc(me.user.email)+' · role: '+esc(me.role)+(me.org?' · organization: '+esc(orgName(me.org)):'')+'</p>'+
+  field('d-p','Phone','tel',30,d.phone)+field('d-g','Governorate','text',60,d.governorate)+field('d-c','City / area','text',80,d.city)+
+  '<label for="d-l">Preferred language</label><select id="d-l">'+optList([['','—'],['ar','العربية'],['en','English']],d.language||'')+'</select>'+
+  '<label for="d-h">People in your household</label><input id="d-h" type="number" min="1" max="30" value="'+esc(d.household_size||'')+'">'+
+  '<label for="d-n">Needs responders should know (optional)</label><textarea id="d-n" rows="3" maxlength="300">'+esc(d.assistance_needs||'')+'</textarea>'+
+  '<p style="margin-top:10px"><button class="btn primary" data-act="det" type="button">Save details</button></p>';};
+V.facilities=async()=>{const T=[['hospitals','Hospitals'],['shelters','Shelters'],['teams','Rescue teams']];const rs=await Promise.all(T.map(t=>call('/rest/v1/'+t[0]+'?select=id,name,org_id&order=name.asc')));
+  return '<h2>Facilities</h2><p class="hint">Link each record to its organization. Only users of that organization (plus authorities and admins) can edit it. Linking does not change verification.</p>'+
+  T.map((t,i)=>'<h3>'+t[1]+'</h3>'+((rs[i].data||[]).map(x=>'<div class="it"><b>'+esc(x.name)+'</b><div class="grid"><label>Organization<select id="fo-'+x.id+'">'+orgOpts(x.org_id)+'</select></label><span></span><button class="btn sm primary" data-act="fac" data-t="'+t[0]+'" data-id="'+x.id+'" type="button">Save</button></div></div>').join('')||'<p class="hint">None.</p>')).join('');};
+const err=r=>'<p class="badge bad">Could not load: '+esc(r.error.message)+'</p>';
+
+async function show(){drawTabs();const v=$('#view');v.innerHTML='<p class="hint">Loading…</p>';
+  try{v.innerHTML=await V[tab]();}catch(e){v.innerHTML='<p class="badge bad">Something went wrong: '+esc(e.message)+'</p>';}}
+
+/* ---- actions ---- */
+const val=id=>($('#'+id)||{}).value||'';
+async function act(b){const a=b.dataset.act,id=b.dataset.id;let r;
+  if(a==='loc'){pos=await getPos();$('#rp-l').textContent=pos?pos.lat+', '+pos.lng:'Location not available';return;}
+  if(a==='ck'){let p=null;if($('#ck-loc').checked){p=await getPos();if(!p)toast('Location not available; sending without it.');}
+    r=await call('/rest/v1/checkins',{method:'POST',body:{status:b.dataset.s,note:val('ck-note').trim()||null,lat:p&&p.lat,lng:p&&p.lng},prefer:'return=minimal'});
+    if(r.error)return toast(r.error.message);toast(b.dataset.s==='safe'?'Thank you. Check-in saved.':'Help request saved. If you are in danger, call 122, 123, 180 or 112 now.');return show();}
+  if(a==='rp'){const d=val('rp-d').trim();if(d.length<3)return toast('Please describe what you see.');
+    r=await call('/rest/v1/reports',{method:'POST',body:{kind:val('rp-k'),description:d,lat:pos&&pos.lat,lng:pos&&pos.lng},prefer:'return=minimal'});
+    if(r.error)return toast(r.error.message);pos=null;toast('Report sent. It stays “new” until staff review it.');tab='mine';return show();}
+  if(a==='ask'){const s=val('q-s').trim(),q=val('q-b').trim();if(s.length<3||q.length<3)return toast('Add a subject and a question.');
+    r=await call('/rest/v1/questions',{method:'POST',body:{org_id:val('q-o')||null,subject:s,body:q},prefer:'return=minimal'});if(r.error)return toast(r.error.message);toast('Question sent.');return show();}
+  if(a==='card'){r=await call('/rest/v1/emergency_cards?on_conflict=user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{user_id:me.user.id,blood_type:val('c-b')||null,allergies:val('c-a').trim()||null,contact_name:val('c-n').trim()||null,contact_phone:val('c-p').trim()||null,updated_at:new Date().toISOString()}});
+    if(r.error)return toast(r.error.message);return toast('Card saved.');}
+  if(a==='ans'){const t=val('an-'+id).trim();if(t.length<2)return toast('Write an answer first.');
+    r=await call('/rest/v1/questions?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{answer:t,status:'answered',answered_by:me.user.id,answered_at:new Date().toISOString()},prefer:'return=representation'});
+    if(r.error)return toast(r.error.message);if(!r.data||!r.data.length)return toast('Not saved: no permission for this question.');toast('Answer sent.');return show();}
+  if(a==='rv'){r=await call('/rest/v1/reports?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{status:val('rs-'+id),reviewed_by:me.user.id},prefer:'return=representation'});
+    if(r.error)return toast(r.error.message);if(!r.data||!r.data.length)return toast('Not saved: no permission.');return toast('Status saved.');}
+  if(a==='role'){r=await call('/rest/v1/rpc/admin_set_role',{method:'POST',body:{target:id,new_role:val('ur-'+id),new_org:val('uo-'+id)||null}});if(r.error)return toast(r.error.message);return toast('Role saved.');}
+  if(a==='det'){const hs=parseInt(val('d-h'),10);r=await call('/rest/v1/user_details?on_conflict=user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{user_id:me.user.id,phone:val('d-p').trim()||null,governorate:val('d-g').trim()||null,city:val('d-c').trim()||null,language:val('d-l')||null,household_size:hs>0?hs:null,assistance_needs:val('d-n').trim()||null,updated_at:new Date().toISOString()}});
+    if(r.error)return toast(r.error.message);return toast('Details saved.');}
+  if(a==='fac'){if(!['hospitals','shelters','teams'].includes(b.dataset.t))return;r=await call('/rest/v1/'+b.dataset.t+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{org_id:val('fo-'+id)||null},prefer:'return=representation'});
+    if(r.error)return toast(r.error.message);if(!r.data||!r.data.length)return toast('Not saved: admin or authority only.');return toast('Linked.');}
+  if(a==='org'){const n=val('o-n').trim();if(n.length<2)return toast('Enter a name.');r=await call('/rest/v1/organizations',{method:'POST',body:{name:n,kind:val('o-k')},prefer:'return=minimal'});
+    if(r.error)return toast(r.error.message);await setUser();toast('Organization added.');return show();}
+}
+$('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b).catch(x=>toast('Error: '+x.message));});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;show();});
+
+/* ---- sign in / out ---- */
+async function doAuth(up){const email=val('em').trim(),password=val('pw'),m=$('#amsg');
+  if(!email||password.length<8){m.textContent='Enter an email and a password of at least 8 characters.';return;}m.textContent='Please wait…';
+  const r=up?await call('/auth/v1/signup'+(location.protocol==='file:'?'':'?redirect_to='+encodeURIComponent(location.href.split(/[?#]/)[0])),{method:'POST',anon:true,body:{email,password,data:{full_name:val('fn').trim().slice(0,100)}}}):await call('/auth/v1/token?grant_type=password',{method:'POST',anon:true,body:{email,password}});
+  if(r.error){m.textContent=r.error.message;return;}const x=toSession(r.data);
+  if(!x){m.textContent='Account created. Check your email to confirm it, then sign in.';return;}
+  save(x);$('#pw').value='';m.textContent='';await setUser();tab=tabsFor()[0][0];show();}
+$('#si').addEventListener('click',()=>doAuth(false));$('#su').addEventListener('click',()=>doAuth(true));
+$('#out').addEventListener('click',async()=>{await call('/auth/v1/logout',{method:'POST'});save(null);await setUser();tab='guide';show();});
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(!b)return;const i=$('#'+b.dataset.show),sh=i.type==='password';i.type=sh?'text':'password';b.textContent=sh?'Hide':'Show';});
+$('#fg').addEventListener('click',async()=>{const email=val('em').trim(),m=$('#amsg');
+  if(!email){m.textContent='Type your email above, then press “Forgot password?” again.';return;}
+  if(location.protocol==='file:'){m.textContent='Password reset only works from the hosted website address.';return;}
+  m.textContent='Please wait…';
+  const r=await call('/auth/v1/recover?redirect_to='+encodeURIComponent(location.href.split(/[?#]/)[0]),{method:'POST',anon:true,body:{email}});
+  m.textContent=r.error?r.error.message:'If an account exists for this email, a reset link was sent. Check your Spam folder too.';});
+$('#rs').addEventListener('click',async()=>{const pw=val('np'),m=$('#rmsg');if(pw.length<8){m.textContent='Use at least 8 characters.';return;}
+  const r=await call('/auth/v1/user',{method:'PUT',body:{password:pw}});if(r.error){m.textContent=r.error.message;return;}
+  $('#np').value='';$('#reset').hidden=true;toast('Password changed. You are signed in.');await setUser();tab=tabsFor()[0][0];show();});
+async function fromHash(){
+  const h=new URLSearchParams(location.hash.replace(/^#/,'')),at=h.get('access_token'),ed=h.get('error_description');
+  if(!at&&!ed)return null;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(ed){$('#login').hidden=false;$('#amsg').textContent=ed+' Request a new link with “Forgot password?”.';return null;}
+  save({access_token:at,refresh_token:h.get('refresh_token'),expires_at:Date.now()+(+h.get('expires_in')||3600)*1000,user:null});
+  const u=await call('/auth/v1/user');
+  if(u.error){save(null);$('#login').hidden=false;$('#amsg').textContent=u.error.message;return null;}
+  session.user=u.data;save(session);return h.get('type');
+}
+(async function boot(){
+  let type=null;try{type=await fromHash();await ensure();await setUser();}catch(e){}
+  tab=tabsFor()[0][0];
+  if(type==='recovery'&&me.user){$('#reset').hidden=false;$('#tabs').innerHTML='';$('#view').innerHTML='<p class="hint">Choose a new password above.</p>';return;}
+  show();
+})();
+
+})();
+</script>
+</body>
+</html>
